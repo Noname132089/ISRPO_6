@@ -1,7 +1,6 @@
 #include "bmp_image.h"
 #include "watermark.h"
 
-#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <system_error>
@@ -10,7 +9,7 @@ int main(int argc, char* argv[]) {
     if (argc != 4) {
         std::cerr << "Usage: " << argv[0] << " <original.bmp> <watermark.bmp> <output.bmp>\n";
 
-        return EXIT_FAILURE;
+        return 1;
     }
 
     const std::filesystem::path original_path = argv[1];
@@ -21,7 +20,9 @@ int main(int argc, char* argv[]) {
     BmpImage mark;
 
     if (!original.Load(original_path) || !mark.Load(watermark_path)) {
-        return EXIT_FAILURE;
+        std::cerr << "Error in loading.\n";
+
+        return 1;
     }
 
     std::error_code error;
@@ -30,7 +31,7 @@ int main(int argc, char* argv[]) {
     if (error) {
         std::cerr << "Error: Cannot check the output path: " << output_path << '\n';
 
-        return EXIT_FAILURE;
+        return 1;
     }
 
     if (output_exists) {
@@ -38,13 +39,13 @@ int main(int argc, char* argv[]) {
             if (std::filesystem::equivalent(output_path, *input_path, error)) {
                 std::cerr << "Error: Output file must be different from both input files\n";
 
-                return EXIT_FAILURE;
+                return 1;
             }
 
             if (error) {
                 std::cerr << "Error: Cannot compare file paths\n";
 
-                return EXIT_FAILURE;
+                return 1;
             }
         }
     }
@@ -52,14 +53,14 @@ int main(int argc, char* argv[]) {
     if (!ApplyWatermark(original, mark)) {
         std::cerr << "Error: Original image and watermark must have matching dimensions\n";
 
-        return EXIT_FAILURE;
+        return 1;
     }
 
     if (!original.Save(output_path)) {
-        return EXIT_FAILURE;
+        return 1;
     }
 
     std::cout << "Saved watermarked image to " << output_path << '\n';
 
-    return EXIT_SUCCESS;
+    return 0;
 }
